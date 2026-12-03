@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Monkey D. Quiz</title>
-<link rel="icon" type="image/jpeg" href="Quiz/logo/logo.jpg">
+<link rel="icon" type="image/jpeg" href="Quiz/logo.jpg">
 
 <style>
 
@@ -1096,6 +1096,96 @@
         }
     }
 
+
+    /* =====================================================
+       FONDS : images hébergées dans le dossier Quiz/fonds sur GitHub
+       Le dégradé assombrit progressivement l'image vers le bas.
+    ===================================================== */
+    body { position: relative; isolation: isolate; background: #08090d; }
+    body::before, body::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: -1;
+    }
+    body::before {
+        opacity: 1;
+        background: linear-gradient(180deg, #160d12, #08090d);
+        background-size: cover;
+        background-position: center;
+    }
+    body::after {
+        opacity: .55;
+        background: radial-gradient(ellipse at center, transparent 12%, rgba(0,0,0,.38) 100%);
+    }
+
+    body.level-home::before {
+        background-image:
+            radial-gradient(ellipse at 50% 12%, rgba(115,24,39,.32), transparent 52%),
+            linear-gradient(180deg, #1a0d12, #09090b 82%);
+    }
+
+    body.level-east-blue::before {
+        background-image:
+            linear-gradient(180deg, rgba(3,12,24,.08) 0%, rgba(3,12,24,.12) 35%, rgba(2,7,14,.88) 100%),
+            url("Quiz/fonds/east-blue.jpg");
+        background-size: cover;
+        background-position: center;
+    }
+    body.level-grand-line::before {
+        background-image:
+            linear-gradient(180deg, rgba(3,14,8,.08) 0%, rgba(3,14,8,.16) 35%, rgba(2,8,5,.88) 100%),
+            url("Quiz/fonds/grand-line.jpg");
+        background-size: cover;
+        background-position: center;
+    }
+    body.level-new-world::before {
+        background-image:
+            linear-gradient(180deg, rgba(20,8,3,.08) 0%, rgba(20,8,3,.16) 35%, rgba(7,4,4,.9) 100%),
+            url("Quiz/fonds/nouveau-monde.jpg");
+        background-size: cover;
+        background-position: center;
+    }
+    body.level-laugh-tale::before {
+        background-image:
+            linear-gradient(180deg, rgba(12,7,15,.08) 0%, rgba(12,7,15,.18) 35%, rgba(4,4,9,.9) 100%),
+            url("Quiz/fonds/laugh-tale.jpg");
+        background-size: cover;
+        background-position: center;
+    }
+
+    .screen { position: relative; z-index: 1; }
+    .question-card {
+        background: rgba(12,13,15,.94);
+        border-color: rgba(198,177,143,.17);
+        box-shadow: 0 28px 85px rgba(0,0,0,.58), 0 0 35px rgba(0,0,0,.22);
+        backdrop-filter: blur(5px);
+    }
+
+    /* Progression : une vraie image du Merry peut être déposée ici. */
+    .progress-container { margin-top: 3px; margin-bottom: 29px; }
+    .progress-text { color: rgba(245,239,225,.86); font-weight: 700; letter-spacing: .3px; }
+    .progress-track-wrap { position: relative; padding-top: 45px; margin: 0 4px; }
+    .progress-bar {
+        height: 8px; width: 100%; background: rgba(239,235,222,.92);
+        border: 1px solid rgba(255,255,255,.55); border-radius: 30px; overflow: hidden;
+        box-shadow: 0 2px 12px rgba(0,0,0,.3);
+    }
+    .progress-fill {
+        height: 100%; width: 0%; background: linear-gradient(90deg,#176a9b,#36b5e7);
+        border-radius: inherit; box-shadow: 0 0 10px rgba(55,185,255,.35);
+        transition: width .45s cubic-bezier(.2,.8,.2,1);
+    }
+    .progress-merry {
+        position: absolute; left: 0%; top: -2px; width: 76px; height: 45px;
+        transform: translateX(-50%); transition: left .5s cubic-bezier(.2,.8,.2,1);
+        z-index: 2; pointer-events: none; display: flex; align-items: center; justify-content: center;
+    }
+    .progress-merry img { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 5px rgba(0,0,0,.6)); }
+
+    /* Pas de transition entre les questions pour le moment. */
+
 </style>
 </head>
 
@@ -1234,8 +1324,14 @@
             Question 1
         </div>
 
-        <div class="progress-bar">
-            <div id="progressFill" class="progress-fill"></div>
+        <div class="progress-track-wrap">
+            <div class="progress-bar">
+                <div id="progressFill" class="progress-fill"></div>
+            </div>
+
+            <div id="progressMerry" class="progress-merry" aria-label="Position du Going Merry dans le quiz">
+                <img src="Quiz/going-merry.png" alt="Going Merry">
+            </div>
         </div>
 
     </div>
@@ -1295,6 +1391,11 @@
 </section>
 
 
+    <div class="transition-island"></div>
+    <div class="transition-wave"></div>
+    <div class="transition-foam"></div>
+</div>
+
 <div id="musicPlayer" aria-hidden="true" style="position:fixed;width:1px;height:1px;left:-10px;bottom:-10px;opacity:0;pointer-events:none;overflow:hidden;">
     <audio id="musicAudio" preload="auto"></audio>
 </div>
@@ -1307,34 +1408,31 @@
 ========================================================= */
 
 function updateLevelTheme(level) {
-    const themes = {
-        "EAST BLUE": "radial-gradient(circle at top, #102a4a 0%, #07121f 35%, #050505 75%)",
-        "GRAND LINE": "radial-gradient(circle at top, #10351f 0%, #07160d 35%, #050505 75%)",
-        "NOUVEAU MONDE": "radial-gradient(circle at top, #403b0d 0%, #171505 35%, #050505 75%)",
-        "LAUGH TALE": "radial-gradient(circle at top, #351015 0%, #120709 35%, #050505 75%)"
+    const themeClasses = {
+        "EAST BLUE": "level-east-blue",
+        "GRAND LINE": "level-grand-line",
+        "NOUVEAU MONDE": "level-new-world",
+        "LAUGH TALE": "level-laugh-tale"
     };
 
-    const background = themes[level] || themes["EAST BLUE"];
-
-    // On applique directement le nouveau fond au body.
-    // Cela évite que plusieurs animations de fond se chevauchent
-    // si on clique très rapidement sur "Suivant".
-    document.querySelectorAll(".theme-fade").forEach(layer => layer.remove());
-    document.body.style.background = background;
+    document.body.classList.remove(
+        "level-east-blue",
+        "level-grand-line",
+        "level-new-world",
+        "level-laugh-tale"
+    );
+    document.body.classList.add(themeClasses[level] || "level-east-blue");
 }
-
 
 function resetHomeTheme() {
-    const homeBackground =
-        "radial-gradient(circle at top, #351015 0%, #120709 35%, #050505 75%)";
-
-    // Même principe : un seul fond actif, sans anciennes animations
-    // qui pourraient revenir après un clic rapide.
-    document.querySelectorAll(".theme-fade").forEach(layer => layer.remove());
-    document.body.style.background = homeBackground;
+    document.body.classList.remove(
+        "level-east-blue",
+        "level-grand-line",
+        "level-new-world",
+        "level-laugh-tale"
+    );
+    document.body.classList.add("level-home");
 }
-
-
 
 const questions = [
 
@@ -1360,7 +1458,7 @@ const questions = [
         bonneReponse: 0,
     
         explication:
-            "Yasuie était le Daimyo de la région d'Hakumai avant qu'Orochi prenne le pouvoir. Ringo était dirigée par Shimotsuki Ushimaru, Kuri par Kozuki Oden et la Capitale des Fleurs n'avait pas de Daimyo, puisqu'elle est directement gouvernée par le Shogun, qui était Kozuki Sukiyaki."
+            "Yasuie était le daimyo de la région d'Hakumai avant qu'Orochi prenne le pouvoir. Ringo était dirigée par Shimotsuki Ushimaru, Kuri par Kozuki Oden et la Capitale des Fleurs n'avait pas de daimyo, puisqu'elle est directement gouvernée par le Shogun, qui était Kozuki Sukiyaki."
 
     },
     
@@ -1473,7 +1571,7 @@ const questions = [
     },
     
 {
-        niveau: "EAST BLUE",
+        niveau: "NOUVEAU MONDE",
         difficulte: "Facile",
         mode: "libre",
 
@@ -1492,7 +1590,7 @@ const questions = [
         ],
 
         explication:
-            "Le docteur Vegapunk a créé 6 satellites pour diviser sa charge de travail, ayant chacun une facette de sa personnalité et un rôle attribué. Punk-01 : Shaka qui incarne Le Bien / La Justesse	et qui gère la logique, l'éthique et la stratégie. Punk-02 : Lilith qui incarne Le Mal / Le Vice. Elle récupère des fonds et attaque les intrus. Punk-03 : Edison qui incarne la Pensée / la Réflexion et qui imagine de nouvelles inventions. Punk-04 : Pythagoras qui incarne La Sagesse / Le Savoir	et qui enregistre et analyse les données. Punk-05 : Atlas qui incarne La Violence / La Colère. Elle évacue le stress et assure la force physique. Punk-06 : York qui incarne La Cupidité / Le Désir. Elle sert à manger, dormir et aller aux toilettes pour les autres."
+            "Le docteur Vegapunk a créé 6 satellites pour diviser sa charge de travail, ayant chacun une facette de sa personnalité et un rôle attribué. Punk-01 : Shaka qui incarne Le Bien / La Justesse	et qui gère la logique, l'éthique et la stratégie. Punk-02 : Lilith qui incarne Le Mal / Le Vice. Elle récupère des fonds et attaque les intrus. Punk-03 : Edison qui incarne la Pensée / la Réflexion et qui imagine de nouvelles inventions. Punk-04 : Pythagoras qui incarne La Sagesse / Le Savoir	et qui enregistre et analyse les données. Punk-05 : Atlas qui incarne La Violence / La Colère. Elle évacue le stress et assure la force physique. Punk-06 : York qui inarne La Cupidité / Le Désir. Elle sert à manger, dormir et aller aux toilettes pour les autres."
 
 
     },
@@ -1750,7 +1848,7 @@ const questions = [
         categorie: "Île",
 
         question:
-            "Qui est le célèbre explorateur qui a nommé l'île de little Garden ?",
+            "Qui est le célèbre explorateur qui a nommé l'île de little garden ?",
 
         image: "Quiz/arnote.jpg",
 
@@ -1814,7 +1912,7 @@ const questions = [
         bonneReponse: 2, 
     
         explication:
-            "Le katana que Zoro perd à Enies Lobby est 'Yubashiri', qui a été détruit par Shû, le détenteur du Sabi Sabi no Mi, le fruit de la rouille. Zoro lui a plus tard fait des funérailles à Thriller Bark, après l'avoir remplacé par Shusui."
+            "Le katana que Zoro perd à Enies Lobby est 'Yubashiri', qui a été détruit par Shû, le détenteur du Sabi Sabi no Mi, le fruit de la rouille. Zoro lui a plus tard fait des funérailes à Thriller Bark, après l'avoir remplacé par Shusui."
 
     },
     
@@ -1960,7 +2058,7 @@ const questions = [
         ],
 
         explication:
-            "Le code du frigo est 7326. Ça a été mis en place pour empêcher Luffy de manger les réserves de l'équipage pendant la nuit. Le 73 peut se lire Na-mi, le 32 peut se lire San-ji et le 26 peut se lire Ni-Ro, en référence à Nico Robin. Il n'y a donc que ces 3 personnages qui ont le mot de passe."
+            "Le code du frigo est 7326. Ça a été mit en place pour empêcher Luffy de manger les réserves de l'équipage pendant la nuit. Le 73 peut se lire Na-mi, le 32 peut se lire San-ji et le 26 peut se lire Ni-Ro, en référence à Nico Robin. Il n'y a donc que ces 3 personnages qui ont le mot de passe."
 
     },
     
@@ -2109,7 +2207,7 @@ const questions = [
     },
     
 {
-        niveau: "EAST BLUE",
+        niveau: "LAUGH TALE",
         difficulte: "Facile",
         mode: "multiple",
 
@@ -2381,7 +2479,7 @@ const questions = [
         categorie: "Personnage",
 
         question:
-            "Dans quel endroit est né le roi des pirates Gol.D Roger ?",
+            "Dans quel endroit est né le roi des pirates Gold.D Roger ?",
 
         image: "Quiz/naissance.jpg",
 
@@ -2395,7 +2493,7 @@ const questions = [
         bonneReponse: 2,
 
         explication:
-            "Roger est né à LogueTown, c'est aussi le lieu symbolique de sa mort, où il a été exécuté en public par la marine pour montrer leur puissance militaire."
+            "Roger est né à LogueTown, c'est aussi le lieu symbolique de sa mort, où il a été exécuté en publique par la marine pour montrer leur puissance militaire."
     },
 
         {
@@ -2424,7 +2522,7 @@ const questions = [
         categorie: "Personnage",
 
         question:
-            "Quelle attaque utilise Zoro pour vaincre Daz Bonez (mister one) à Alabasta ?",
+            "Quel attaque utilise Zoro pour vaincre Daz Bonez (mister one) à Alabasta ?",
 
         image: "Quiz/shishisonson.jpg",
 
@@ -2449,7 +2547,7 @@ const questions = [
         categorie: "Aventure",
 
         question:
-            "À Skypiea, quelle ordalie n'existe pas ?",
+            "À Skypiea, Quelle ordalie n'existe pas ?",
 
         image: "Quiz/Ordalie.jpg",
 
@@ -3076,8 +3174,19 @@ function loadQuestion() {
     document.getElementById("progressText").textContent =
         `Question ${currentQuestion + 1} / ${questions.length}`;
 
+    const progressPercent =
+        ((currentQuestion + 1) / questions.length) * 100;
+
     document.getElementById("progressFill").style.width =
-        `${((currentQuestion + 1) / questions.length) * 100}%`;
+        `${progressPercent}%`;
+
+    const merry = document.getElementById("progressMerry");
+    if (merry) {
+        const positionPercent = questions.length > 1
+            ? 4 + (currentQuestion / (questions.length - 1)) * 92
+            : 50;
+        merry.style.left = `${positionPercent}%`;
+    }
 
     document.getElementById("questionCategory").textContent =
         q.categorie;
@@ -4254,7 +4363,7 @@ function normalize(text) {
    QUESTION SUIVANTE
 ========================================================= */
 
-function nextQuestion() {
+async function nextQuestion() {
 
     // Si la question n'a pas encore été répondue, elle est considérée
     // comme passée (donc fausse), comme avec l'ancien bouton Passer.
@@ -4265,18 +4374,17 @@ function nextQuestion() {
 
     captureCurrentQuestionState();
 
-    currentQuestion++;
-
-    if (currentQuestion >= questions.length) {
+    if (currentQuestion + 1 >= questions.length) {
         showFinalResults();
         return;
     }
 
+    currentQuestion++;
     loadQuestion();
 }
 
 
-function previousQuestion() {
+async function previousQuestion() {
 
     if (currentQuestion <= 0) return;
 
@@ -4286,7 +4394,6 @@ function previousQuestion() {
     currentQuestion--;
     loadQuestion();
 }
-
 
 /* =========================================================
    RESULTATS FINAUX
@@ -4417,22 +4524,21 @@ function closeSkipMenu() {
    ALLER A UN NIVEAU
 ========================================================= */
 
-function goToLevel(level) {
+async function goToLevel(level) {
 
-    const index =
-        questions.findIndex(
-            q => q.niveau === level
-        );
+    const index = questions.findIndex(q => q.niveau === level);
 
-    if (index === -1) return;
+    if (index === -1 || index === currentQuestion) {
+        closeSkipMenu();
+        return;
+    }
 
     captureCurrentQuestionState();
-    currentQuestion = index;
-
     closeSkipMenu();
+
+    currentQuestion = index;
     loadQuestion();
 }
-
 
 /* =========================================================
    RETOUR MENU
