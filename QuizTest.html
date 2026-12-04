@@ -461,6 +461,9 @@
         transition: 0.2s;
     }
 
+    .difficulty-btn { white-space: nowrap; }
+    .difficulty-btn #currentDifficultyName { color: #f0d7a2; font-weight: 800; }
+
     .skip-btn:hover,
     .difficulty-btn:hover {
         color: white;
@@ -1217,7 +1220,28 @@
         transition: left .5s cubic-bezier(.2,.8,.2,1);
         z-index: 2; pointer-events: none; display: flex; align-items: center; justify-content: center;
     }
-    .progress-merry img { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 5px rgba(0,0,0,.6)); }
+    .progress-merry img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        filter: drop-shadow(0 4px 5px rgba(0,0,0,.6));
+        transform-origin: 50% 78%;
+        animation: merrySailing 2.8s ease-in-out infinite;
+        will-change: transform;
+    }
+
+    /* Le Merry tangue doucement comme s'il voguait sur les vagues. */
+    @keyframes merrySailing {
+        0%, 100% { transform: translateY(0) rotate(-1.8deg); }
+        25% { transform: translateY(-2px) rotate(1deg); }
+        50% { transform: translateY(1px) rotate(2deg); }
+        75% { transform: translateY(-1px) rotate(-1deg); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .progress-merry img { animation: none; }
+    }
 
     /* Pas de transition entre les questions pour le moment. */
 
@@ -1331,10 +1355,6 @@
     <div class="quiz-top">
 
         <div class="quiz-top-left">
-            <div id="levelPill" class="level-pill">
-                EAST BLUE
-            </div>
-
             <button class="menu-btn" onclick="returnHome()">
                 Retour menu
             </button>
@@ -1368,7 +1388,7 @@
             </button>
 
             <button class="difficulty-btn" onclick="toggleSkipMenu()">
-                Difficulté ▾
+                <span>Difficulté :</span> <span id="currentDifficultyName">EAST BLUE</span> <span aria-hidden="true">▾</span>
             </button>
 
             <div id="skipMenu" class="skip-menu">
@@ -3315,7 +3335,7 @@ function loadQuestion() {
             : [];
     draggedIndex = null;
 
-    document.getElementById("levelPill").textContent =
+    document.getElementById("currentDifficultyName").textContent =
         q.niveau;
 
     updateLevelTheme(q.niveau);
