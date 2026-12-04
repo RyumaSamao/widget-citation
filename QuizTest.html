@@ -2832,6 +2832,7 @@ let musicStarted = false;
 let currentMusicIndex = 0;
 let musicPlaying = false;
 let musicUserPaused = false;
+let musicManuallySelected = false;
 let musicAudio = null;
 let musicAudioBackup = null;
 let musicFadeToken = 0;
@@ -2952,9 +2953,6 @@ function loadMusic(index, autoplay = true) {
     if (!audio) return;
 
     musicFadeToken++; // Annule tout fondu encore en cours.
-    // Choisir une piste ou passer à la suivante est une action volontaire :
-    // elle autorise à nouveau la lecture, même après une pause manuelle.
-    musicUserPaused = false;
     currentMusicIndex = (index + musicPlaylist.length) % musicPlaylist.length;
     const track = musicPlaylist[currentMusicIndex];
 
@@ -3102,6 +3100,8 @@ function toggleMusicPlayback() {
 
 function selectMusic(index) {
     musicEnabled = true;
+    musicManuallySelected = true;
+    musicUserPaused = false;
     loadMusic(index, true);
     closeMusicMenu();
 }
@@ -3122,6 +3122,7 @@ function getMusicIndexesForCurrentLevel() {
 }
 
 function moveWithinCurrentLevel(direction) {
+    musicManuallySelected = false;
     const indexes = getMusicIndexesForCurrentLevel();
     if (!indexes.length) return;
 
@@ -3134,7 +3135,9 @@ function moveWithinCurrentLevel(direction) {
         nextPosition = (position + direction + indexes.length) % indexes.length;
     }
 
-    loadMusic(indexes[nextPosition], true);
+    // Suivant/précédent change bien de piste, mais respecte l'état pause/lecture.
+    // Ce choix de navigation ne verrouille pas la musique contre les changements de difficulté.
+    loadMusic(indexes[nextPosition], !musicUserPaused);
 }
 
 function previousMusic() {
@@ -3285,8 +3288,15 @@ function loadQuestion() {
     } else if (q.niveau !== trackedQuestionMusicLevel) {
         trackedQuestionMusicLevel = q.niveau;
         const firstTrackIndex = musicPlaylist.findIndex(track => track.level === q.niveau);
-        if (firstTrackIndex !== -1 && musicStarted && musicEnabled) {
-            crossfadeToMusic(firstTrackIndex, 1800);
+
+        // Une piste choisie directement dans la liste reste prioritaire.
+        // Sinon, chaque difficulté reprend sa première OST, même si la lecture est en pause.
+        if (firstTrackIndex !== -1 && musicStarted && musicEnabled && !musicManuallySelected) {
+            if (musicUserPaused) {
+                loadMusic(firstTrackIndex, false);
+            } else {
+                crossfadeToMusic(firstTrackIndex, 1800);
+            }
         }
     }
 
