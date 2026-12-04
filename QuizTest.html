@@ -32,11 +32,9 @@
 
     body {
         font-family: Arial, Helvetica, sans-serif;
-        background:
-            radial-gradient(circle at top, #351015 0%, #120709 35%, #050505 75%);
+        background: #08090d;
         color: var(--text);
         min-height: 100vh;
-        transition: background 0.35s ease;
         overflow-x: hidden;
     }
 
@@ -240,25 +238,7 @@
         opacity: 1;
     }
 
-    body.level-east-blue {
-        background:
-            radial-gradient(circle at top, #102a4a 0%, #07121f 35%, #050505 75%);
-    }
-
-    body.level-grand-line {
-        /* Fond neutre pendant le chargement de l'image : aucun flash vert. */
-        background: #050505;
-    }
-
-    body.level-new-world {
-        background:
-            radial-gradient(circle at top, #403b0d 0%, #171505 35%, #050505 75%);
-    }
-
-    body.level-laugh-tale {
-        background:
-            radial-gradient(circle at top, #351015 0%, #120709 35%, #050505 75%);
-    }
+    /* Aucun fond de secours coloré pour les difficultés : seules les images dédiées sont affichées. */
 
     button,
     input {
@@ -462,7 +442,7 @@
     }
 
     .difficulty-btn { white-space: nowrap; }
-    .difficulty-btn #currentDifficultyName { color: #f0d7a2; font-weight: 800; }
+    .difficulty-btn #currentDifficultyName { color: #fff; font-weight: 800; }
 
     .skip-btn:hover,
     .difficulty-btn:hover {
@@ -1118,7 +1098,7 @@
     }
     body::before {
         opacity: 1;
-        background: linear-gradient(180deg, #160d12, #08090d);
+        background: transparent;
         background-size: cover;
         background-position: center;
     }
@@ -1173,12 +1153,46 @@
     /* Progression : une vraie image du Merry peut être déposée ici. */
     .progress-container { margin-top: 3px; margin-bottom: 29px; }
     .progress-text {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: fit-content;
         color: rgba(255,255,255,.94);
         font-weight: 800;
         letter-spacing: .45px;
         text-shadow: 0 2px 8px rgba(0,0,0,.75);
     }
-    .progress-track-wrap { position: relative; padding-top: 45px; margin: 0 4px; }
+    .question-wordmark {
+        display: block;
+        width: clamp(112px, 18vw, 174px);
+        height: auto;
+        object-fit: contain;
+        flex: 0 0 auto;
+    }
+    .progress-count {
+        color: #fff;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 800;
+        line-height: 1.2;
+        letter-spacing: .45px;
+        white-space: nowrap;
+    }
+    .progress-track-wrap {
+        position: relative;
+        padding-top: 45px;
+        margin: 0 4px;
+        transform-origin: 50% 50%;
+        animation: progressSailing 3.2s ease-in-out infinite;
+        will-change: transform;
+    }
+    /* La barre et le Merry voguent ensemble, avec un mouvement très léger. */
+    @keyframes progressSailing {
+        0%, 100% { transform: translateY(0) rotate(0deg); }
+        25% { transform: translateY(-1.5px) rotate(-0.12deg); }
+        50% { transform: translateY(.8px) rotate(0.12deg); }
+        75% { transform: translateY(-.8px) rotate(-0.06deg); }
+    }
     .progress-bar {
         position: relative;
         height: 13px;
@@ -1241,6 +1255,7 @@
 
     @media (prefers-reduced-motion: reduce) {
         .progress-merry img { animation: none; }
+        .progress-track-wrap { animation: none; }
     }
 
     /* Pas de transition entre les questions pour le moment. */
@@ -1418,8 +1433,9 @@
 
     <div class="progress-container">
 
-        <div id="progressText" class="progress-text">
-            Question 1
+        <div id="progressText" class="progress-text" aria-label="Question 1 sur 44">
+            <img class="question-wordmark" src="Quiz/logo/question.png" alt="Question">
+            <span id="progressCount" class="progress-count">1 / 44</span>
         </div>
 
         <div class="progress-track-wrap">
@@ -3340,8 +3356,10 @@ function loadQuestion() {
 
     updateLevelTheme(q.niveau);
 
-    document.getElementById("progressText").textContent =
-        `Question ${currentQuestion + 1} / ${questions.length}`;
+    const progressText = document.getElementById("progressText");
+    const progressCount = document.getElementById("progressCount");
+    if (progressCount) progressCount.textContent = `${currentQuestion + 1} / ${questions.length}`;
+    if (progressText) progressText.setAttribute("aria-label", `Question ${currentQuestion + 1} sur ${questions.length}`);
 
     const progressPercent =
         ((currentQuestion + 1) / questions.length) * 100;
