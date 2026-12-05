@@ -1169,6 +1169,14 @@
         object-fit: contain;
         flex: 0 0 auto;
     }
+
+    /* Réduction légère du logo QUESTION sur ordinateur uniquement.
+       Sur téléphone, la taille d'origine reste inchangée. */
+    @media (min-width: 701px) {
+        .question-wordmark {
+            width: clamp(100px, 16.2vw, 157px);
+        }
+    }
     .progress-count {
         color: #fff;
         font-family: inherit;
