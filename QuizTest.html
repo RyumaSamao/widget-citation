@@ -1174,7 +1174,7 @@
        Sur téléphone, la taille d'origine reste inchangée. */
     @media (min-width: 701px) {
         .question-wordmark {
-            width: clamp(100px, 16.2vw, 157px);
+            width: clamp(90px, 14.58vw, 141px);
         }
     }
     .progress-count {
@@ -1304,6 +1304,124 @@
         border-radius: inherit;
         background: linear-gradient(90deg, #ff6570, #ffffff);
         transition: width .18s ease;
+    }
+
+
+    /* Fenêtre d'information des difficultés */
+    .level-info-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 300;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: rgba(0, 0, 0, .78);
+        backdrop-filter: blur(5px);
+    }
+
+    .level-info-overlay.open {
+        display: flex;
+        animation: levelInfoFade .18s ease-out;
+    }
+
+    .level-info-card {
+        width: min(440px, 100%);
+        padding: 26px 24px 22px;
+        border: 1px solid #454545;
+        border-radius: 18px;
+        background: linear-gradient(155deg, #202020, #101010 72%);
+        box-shadow: 0 22px 65px rgba(0, 0, 0, .7);
+        text-align: center;
+        position: relative;
+        animation: levelInfoPop .22s ease-out;
+    }
+
+    .level-info-kicker {
+        color: #aaa;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        margin-bottom: 9px;
+    }
+
+    .level-info-card h2 {
+        color: #fff;
+        font-size: clamp(24px, 5vw, 31px);
+        margin-bottom: 14px;
+    }
+
+    .level-info-description {
+        color: #d0d0d0;
+        font-size: 15px;
+        line-height: 1.65;
+        margin: 0 auto 20px;
+        max-width: 360px;
+    }
+
+    .level-info-mood {
+        display: inline-block;
+        padding: 7px 11px;
+        margin-bottom: 21px;
+        border: 1px solid #383838;
+        border-radius: 999px;
+        background: rgba(255,255,255,.045);
+        color: #bdbdbd;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .level-info-actions {
+        display: flex;
+        gap: 9px;
+    }
+
+    .level-info-actions button {
+        flex: 1;
+        min-width: 0;
+        border-radius: 10px;
+        padding: 11px 12px;
+        font-size: 13px;
+        font-weight: 800;
+        cursor: pointer;
+        transition: .2s ease;
+    }
+
+    .level-info-close {
+        color: #bbb;
+        background: #171717;
+        border: 1px solid #393939;
+    }
+
+    .level-info-choose {
+        color: white;
+        background: #a71925;
+        border: 1px solid #d92735;
+    }
+
+    .level-info-actions button:hover {
+        filter: brightness(1.2);
+        transform: translateY(-1px);
+    }
+
+    @keyframes levelInfoFade {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+
+    @keyframes levelInfoPop {
+        from { opacity: 0; transform: translateY(9px) scale(.97); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @media (max-width: 480px) {
+        .level-info-card {
+            padding: 23px 18px 18px;
+        }
+        .level-info-actions {
+            flex-direction: column-reverse;
+        }
     }
 
 </style>
@@ -1512,6 +1630,23 @@
 
 </section>
 
+
+<!-- Fenêtre d'information affichée au clic sur une difficulté -->
+<div id="levelInfoOverlay" class="level-info-overlay"
+     onclick="if (event.target === this) closeLevelInfo()"
+     aria-hidden="true">
+    <div class="level-info-card" role="dialog" aria-modal="true"
+         aria-labelledby="levelInfoTitle">
+        <div class="level-info-kicker" id="levelInfoKicker">Niveau de difficulté</div>
+        <h2 id="levelInfoTitle">East Blue</h2>
+        <p id="levelInfoDescription" class="level-info-description"></p>
+        <div id="levelInfoMood" class="level-info-mood"></div>
+        <div class="level-info-actions">
+            <button class="level-info-close" onclick="closeLevelInfo()">Retour</button>
+            <button class="level-info-choose" onclick="confirmLevelChoice()">Choisir cette difficulté</button>
+        </div>
+    </div>
+</div>
 
 <div id="musicPlayer" aria-hidden="true" style="position:fixed;width:1px;height:1px;left:-10px;bottom:-10px;opacity:0;pointer-events:none;overflow:hidden;">
     <audio id="musicAudio" preload="auto"></audio>
@@ -2790,29 +2925,85 @@ let scores = {
 
 
 /* =========================================================
-   SELECTION DU NIVEAU DANS LE MENU
+   INFORMATIONS ET SELECTION DES DIFFICULTES
 ========================================================= */
 
+const levelDescriptions = {
+    "EAST BLUE": {
+        title: "East Blue",
+        rank: "FACILE • LE DÉBUT DE L'AVENTURE",
+        description: "Une première traversée pour prendre la mer tranquillement. Des questions accessibles, une ambiance détendue et des mélodies qui sentent le départ à l'aventure. Idéal pour se mettre dans le bain.",
+        mood: "🌊 Ambiance : calme, découverte et liberté"
+    },
+    "GRAND LINE": {
+        title: "Grand Line",
+        rank: "MOYEN • L'AVENTURE SE CORSE",
+        description: "La route devient moins prévisible. Il faudra connaître un peu mieux les équipages, les îles et les événements de l'aventure. De quoi mettre tes souvenirs à l'épreuve sans atteindre les mers les plus dangereuses.",
+        mood: "⛵ Ambiance : exploration et péripéties"
+    },
+    "NOUVEAU MONDE": {
+        title: "Nouveau Monde",
+        rank: "DIFFICILE • LES MERS REDOUTABLES",
+        description: "Ici, les détails comptent. Les questions demandent une bonne mémoire de l'histoire et de ses personnages. Seuls les vrais habitués de l'aventure pourront naviguer sans trop de difficultés.",
+        mood: "🔥 Ambiance : tension, grands enjeux et intensité"
+    },
+    "LAUGH TALE": {
+        title: "Laugh Tale",
+        rank: "IMPOSSIBLE • AU BOUT DU VOYAGE",
+        description: "L'ultime épreuve. Les questions sont pointues et ne laissent que peu de place à l'hésitation. Il faudra se souvenir des moindres détails pour prétendre atteindre la dernière île.",
+        mood: "☠️ Ambiance : mystère, légende et défi ultime"
+    }
+};
+
+let levelInfoCurrent = null;
+
 document.querySelectorAll(".level").forEach(level => {
-
     level.addEventListener("click", () => {
+        openLevelInfo(level.dataset.level);
+    });
+});
 
-        document.querySelectorAll(".level").forEach(item => {
-            item.classList.remove("selected");
-        });
+function openLevelInfo(level) {
+    const info = levelDescriptions[level];
+    if (!info) return;
 
-        level.classList.add("selected");
+    levelInfoCurrent = level;
+    document.getElementById("levelInfoKicker").textContent = info.rank;
+    document.getElementById("levelInfoTitle").textContent = info.title;
+    document.getElementById("levelInfoDescription").textContent = info.description;
+    document.getElementById("levelInfoMood").textContent = info.mood;
 
-        selectedStartLevel =
-            level.dataset.level;
+    const overlay = document.getElementById("levelInfoOverlay");
+    overlay.classList.add("open");
+    overlay.setAttribute("aria-hidden", "false");
+}
 
-        const startButton = document.querySelector("#home .start-btn");
-        if (startButton) {
-            startButton.textContent = "commencer";
-        }
+function closeLevelInfo() {
+    const overlay = document.getElementById("levelInfoOverlay");
+    overlay.classList.remove("open");
+    overlay.setAttribute("aria-hidden", "true");
+    levelInfoCurrent = null;
+}
 
+function confirmLevelChoice() {
+    if (!levelInfoCurrent) return;
+
+    document.querySelectorAll(".level").forEach(item => {
+        item.classList.toggle("selected", item.dataset.level === levelInfoCurrent);
     });
 
+    selectedStartLevel = levelInfoCurrent;
+
+    const startButton = document.querySelector("#home .start-btn");
+    if (startButton) {
+        startButton.textContent = "commencer";
+    }
+
+    closeLevelInfo();
+}
+
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape") closeLevelInfo();
 });
 
 
