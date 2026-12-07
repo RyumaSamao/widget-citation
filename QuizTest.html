@@ -1360,50 +1360,11 @@
         max-width: 360px;
     }
 
-    .level-info-mood {
-        display: inline-block;
-        padding: 7px 11px;
-        margin-bottom: 21px;
-        border: 1px solid #383838;
-        border-radius: 999px;
-        background: rgba(255,255,255,.045);
-        color: #bdbdbd;
-        font-size: 12px;
-        font-weight: 700;
-    }
 
-    .level-info-actions {
-        display: flex;
-        gap: 9px;
-    }
 
-    .level-info-actions button {
-        flex: 1;
-        min-width: 0;
-        border-radius: 10px;
-        padding: 11px 12px;
-        font-size: 13px;
-        font-weight: 800;
-        cursor: pointer;
-        transition: .2s ease;
-    }
 
-    .level-info-close {
-        color: #bbb;
-        background: #171717;
-        border: 1px solid #393939;
-    }
 
-    .level-info-choose {
-        color: white;
-        background: #a71925;
-        border: 1px solid #d92735;
-    }
 
-    .level-info-actions button:hover {
-        filter: brightness(1.2);
-        transform: translateY(-1px);
-    }
 
     @keyframes levelInfoFade {
         from { opacity: 0; }
@@ -1418,9 +1379,6 @@
     @media (max-width: 480px) {
         .level-info-card {
             padding: 23px 18px 18px;
-        }
-        .level-info-actions {
-            flex-direction: column-reverse;
         }
     }
 
@@ -1633,18 +1591,13 @@
 
 <!-- Fenêtre d'information affichée au clic sur une difficulté -->
 <div id="levelInfoOverlay" class="level-info-overlay"
-     onclick="if (event.target === this) closeLevelInfo()"
+     onclick="closeLevelInfo()"
      aria-hidden="true">
     <div class="level-info-card" role="dialog" aria-modal="true"
          aria-labelledby="levelInfoTitle">
         <div class="level-info-kicker" id="levelInfoKicker">Niveau de difficulté</div>
         <h2 id="levelInfoTitle">East Blue</h2>
         <p id="levelInfoDescription" class="level-info-description"></p>
-        <div id="levelInfoMood" class="level-info-mood"></div>
-        <div class="level-info-actions">
-            <button class="level-info-close" onclick="closeLevelInfo()">Retour</button>
-            <button class="level-info-choose" onclick="confirmLevelChoice()">Choisir cette difficulté</button>
-        </div>
     </div>
 </div>
 
@@ -2955,8 +2908,6 @@ const levelDescriptions = {
     }
 };
 
-let levelInfoCurrent = null;
-
 document.querySelectorAll(".level").forEach(level => {
     level.addEventListener("click", () => {
         openLevelInfo(level.dataset.level);
@@ -2967,11 +2918,9 @@ function openLevelInfo(level) {
     const info = levelDescriptions[level];
     if (!info) return;
 
-    levelInfoCurrent = level;
     document.getElementById("levelInfoKicker").textContent = info.rank;
     document.getElementById("levelInfoTitle").textContent = info.title;
     document.getElementById("levelInfoDescription").textContent = info.description;
-    document.getElementById("levelInfoMood").textContent = info.mood;
 
     const overlay = document.getElementById("levelInfoOverlay");
     overlay.classList.add("open");
@@ -2982,24 +2931,6 @@ function closeLevelInfo() {
     const overlay = document.getElementById("levelInfoOverlay");
     overlay.classList.remove("open");
     overlay.setAttribute("aria-hidden", "true");
-    levelInfoCurrent = null;
-}
-
-function confirmLevelChoice() {
-    if (!levelInfoCurrent) return;
-
-    document.querySelectorAll(".level").forEach(item => {
-        item.classList.toggle("selected", item.dataset.level === levelInfoCurrent);
-    });
-
-    selectedStartLevel = levelInfoCurrent;
-
-    const startButton = document.querySelector("#home .start-btn");
-    if (startButton) {
-        startButton.textContent = "commencer";
-    }
-
-    closeLevelInfo();
 }
 
 document.addEventListener("keydown", event => {
