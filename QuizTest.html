@@ -1382,6 +1382,50 @@
         }
     }
 
+
+
+    /* Dans le menu de difficulté, le niveau actuel est repéré sans être sélectionnable. */
+    .skip-menu button:disabled {
+        opacity: .58;
+        cursor: default;
+        color: #aaa;
+    }
+    .skip-menu button.current-level {
+        opacity: 1;
+        color: #fff;
+        background: linear-gradient(90deg, rgba(217,39,53,.22), rgba(37,37,37,.9));
+        border-left: 3px solid var(--red-light);
+        padding-left: 7px;
+        font-weight: 800;
+    }
+    .skip-menu button.current-level::after {
+        content: " • actuel";
+        color: var(--red-light);
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    /* Chopper reste ancré en bas à gauche, quelle que soit la hauteur du texte. */
+    .explanation {
+        position: relative;
+        padding-bottom: 88px;
+        min-height: 112px;
+    }
+    .explanation-chopper {
+        position: absolute;
+        left: 10px;
+        bottom: 7px;
+        width: 76px;
+        height: 72px;
+        object-fit: contain;
+        object-position: left bottom;
+        pointer-events: none;
+    }
+    @media (max-width: 480px) {
+        .explanation { padding-bottom: 80px; }
+        .explanation-chopper { width: 66px; height: 64px; }
+    }
+
 </style>
 </head>
 
@@ -1492,21 +1536,10 @@
 
             <div id="skipMenu" class="skip-menu">
 
-                <button onclick="goToLevel('EAST BLUE')">
-                    East Blue
-                </button>
-
-                <button onclick="goToLevel('GRAND LINE')">
-                    Grand Line
-                </button>
-
-                <button onclick="goToLevel('NOUVEAU MONDE')">
-                    Nouveau Monde
-                </button>
-
-                <button onclick="goToLevel('LAUGH TALE')">
-                    Laugh Tale
-                </button>
+                <button type="button" data-level="EAST BLUE" disabled aria-disabled="true">East Blue</button>
+                <button type="button" data-level="GRAND LINE" disabled aria-disabled="true">Grand Line</button>
+                <button type="button" data-level="NOUVEAU MONDE" disabled aria-disabled="true">Nouveau Monde</button>
+                <button type="button" data-level="LAUGH TALE" disabled aria-disabled="true">Laugh Tale</button>
 
             </div>
 
@@ -3443,11 +3476,10 @@ async function startQuiz() {
         await preloadQuizAssets();
         showScreen("quiz");
         loadQuestion();
+        startMusic();
 
         return;
     }
-
-    startMusic();
 
     const startLevel =
         selectedStartLevel || "EAST BLUE";
@@ -3479,6 +3511,7 @@ async function startQuiz() {
     await preloadQuizAssets();
     showScreen("quiz");
     loadQuestion();
+    startMusic();
 }
 
 
@@ -3528,6 +3561,7 @@ function loadQuestion() {
     document.getElementById("currentDifficultyName").textContent =
         q.niveau;
 
+    updateDifficultyMenu(q.niveau);
     updateLevelTheme(q.niveau);
 
     const progressText = document.getElementById("progressText");
@@ -4668,11 +4702,16 @@ function showResult(correct) {
         q.explication.trim() !== ""
     ) {
 
-        explanation.textContent =
-            q.explication;
+        explanation.textContent = q.explication;
 
-        explanation.className =
-            "explanation visible";
+        const chopper = document.createElement("img");
+        chopper.className = "explanation-chopper";
+        chopper.src = "Quiz/logo/chopper-sensei.png";
+        chopper.alt = "Chopper, le sensei de l'explication";
+        chopper.loading = "lazy";
+        explanation.appendChild(chopper);
+
+        explanation.className = "explanation visible";
 
     }
 
@@ -4877,6 +4916,14 @@ function closeSkipMenu() {
         .getElementById("skipMenu")
         .classList.remove("open");
 
+}
+
+function updateDifficultyMenu(currentLevel) {
+    document.querySelectorAll("#skipMenu button[data-level]").forEach(button => {
+        const isCurrent = button.dataset.level === currentLevel;
+        button.classList.toggle("current-level", isCurrent);
+        button.setAttribute("aria-current", isCurrent ? "true" : "false");
+    });
 }
 
 
