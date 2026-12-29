@@ -1414,9 +1414,9 @@
     .explanation-chopper {
         position: absolute;
         left: -228px;
-        bottom: 0;
-        width: 304px;
-        height: 406px;
+        bottom: -101.5px;
+        width: 152px;
+        height: 203px;
         object-fit: contain;
         object-position: center bottom;
         pointer-events: none;
@@ -1425,8 +1425,9 @@
     @media (max-width: 600px) {
         .explanation-chopper {
             left: -171px;
-            width: 228px;
-            height: 304px;
+            bottom: -76px;
+            width: 114px;
+            height: 152px;
         }
     }
 
@@ -3611,6 +3612,11 @@ function loadQuestion() {
 
     /* RESET */
 
+    // Chopper est lié à l'explication : il disparaît dès qu'une nouvelle
+    // question est chargée et ne reste jamais affiché tout seul.
+    const previousChopper = document.querySelector(".explanation-chopper");
+    if (previousChopper) previousChopper.remove();
+
     document.getElementById("answers").innerHTML = "";
     document.getElementById("answers").className = "answers";
 
@@ -4707,6 +4713,11 @@ function showResult(correct) {
     ) {
 
         explanation.textContent = q.explication;
+
+        // Sécurité anti-doublon si le résultat est réaffiché (ex. retour
+        // sur une question déjà répondue).
+        const previousChopper = explanation.parentElement.querySelector(".explanation-chopper");
+        if (previousChopper) previousChopper.remove();
 
         const chopper = document.createElement("img");
         chopper.className = "explanation-chopper";
