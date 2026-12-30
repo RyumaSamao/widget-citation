@@ -1431,6 +1431,49 @@
         }
     }
 
+
+    /* Fenêtre d'image cliquable dans les explications */
+    .explanation-image-link {
+        display: inline-block;
+        margin-left: 5px;
+        color: var(--red-light);
+        font-weight: 700;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
+        background: none;
+        border: 0;
+        font: inherit;
+    }
+    .explanation-image-link:hover { color: #fff; }
+    .quiz-image-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 32px;
+        background: rgba(0, 0, 0, .86);
+        cursor: zoom-out;
+    }
+    .quiz-image-modal.visible { display: flex; }
+    .quiz-image-modal img {
+        display: block;
+        max-width: min(92vw, 1100px);
+        max-height: 88vh;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        border-radius: 8px;
+        box-shadow: 0 12px 50px rgba(0,0,0,.55);
+        cursor: default;
+    }
+    @media (max-width: 600px) {
+        .quiz-image-modal { padding: 16px; }
+        .quiz-image-modal img { max-width: 96vw; max-height: 84vh; }
+    }
+
 </style>
 </head>
 
@@ -1643,6 +1686,10 @@
     <audio id="musicAudio" preload="auto"></audio>
 </div>
 
+<div id="quizImageModal" class="quiz-image-modal" aria-hidden="true" onclick="closeQuizImage()">
+    <img id="quizImageModalContent" src="" alt="Illustration de l'explication" onclick="event.stopPropagation()">
+</div>
+
 <script>
 
 
@@ -1702,7 +1749,7 @@ const questions = [
         bonneReponse: 3, 
     
         explication:
-            "La personne qui avait le plus d'étoiles était bien Usopp avec un total de 5 étoiles, ce qui équivaut à 500 millions de berrys. ( voir image )"
+            "La personne qui avait le plus d'étoiles était bien Usopp avec un total de 5 étoiles, ce qui équivaut à 500 millions de berrys. [[image:Quiz/vraietoile.jpg]]"
 
     },
 
@@ -3578,6 +3625,7 @@ async function startQuiz() {
 ========================================================= */
 
 function loadQuestion() {
+    closeQuizImage();
 
     const q = questions[currentQuestion];
     const state = questionStates[currentQuestion] || null;
@@ -4719,6 +4767,41 @@ function recalculateScores() {
    RESULTAT QUESTION
 ========================================================= */
 
+function renderExplanation(text) {
+    const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+    }[char]));
+
+    return String(text).replace(/\[\[image:([^\]]+)\]\]/g, (_, imagePath) => {
+        const safePath = escapeHtml(imagePath.trim());
+        return `<button type="button" class="explanation-image-link" onclick="openQuizImage('${safePath.replace(/'/g, "\\'")}')">(voir image)</button>`;
+    }).split(/(<button type="button" class="explanation-image-link"[\s\S]*?<\/button>)/g)
+      .map(part => part.startsWith('<button type="button"') ? part : escapeHtml(part))
+      .join("");
+}
+
+function openQuizImage(src) {
+    const modal = document.getElementById("quizImageModal");
+    const image = document.getElementById("quizImageModalContent");
+    if (!modal || !image) return;
+    image.src = src;
+    modal.classList.add("visible");
+    modal.setAttribute("aria-hidden", "false");
+}
+
+function closeQuizImage() {
+    const modal = document.getElementById("quizImageModal");
+    const image = document.getElementById("quizImageModalContent");
+    if (!modal) return;
+    modal.classList.remove("visible");
+    modal.setAttribute("aria-hidden", "true");
+    if (image) image.src = "";
+}
+
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape") closeQuizImage();
+});
+
 function showResult(correct) {
 
     lastAnswerCorrect = correct;
@@ -4765,7 +4848,9 @@ function showResult(correct) {
         q.explication.trim() !== ""
     ) {
 
-        explanation.textContent = q.explication;
+        // Les balises [[image:chemin/nom.jpg]] deviennent un lien ouvrant
+        // l'illustration dans une grande fenêtre. Le reste du texte reste échappé.
+        explanation.innerHTML = renderExplanation(q.explication);
 
         // Sécurité anti-doublon si le résultat est réaffiché (ex. retour
         // sur une question déjà répondue).
