@@ -789,7 +789,7 @@
     }
 
     .answer-flash.wrong {
-        background: radial-gradient(ellipse at center, rgba(255, 55, 70, .39), rgba(190, 20, 35, .19) 62%, rgba(190, 20, 35, .09) 100%);
+        background: radial-gradient(ellipse at center, rgba(255, 35, 55, .52), rgba(210, 15, 35, .27) 62%, rgba(190, 10, 30, .14) 100%);
         animation: wrongAnswerFlash .65s ease-out forwards;
     }
 
@@ -827,22 +827,21 @@
         }
     }
 
-    body.answer-shake {
-        transform-origin: center center;
+    #quiz.answer-shake {
         animation: answerShake 1s ease-in-out;
     }
 
     @keyframes answerShake {
-        0%, 100% { transform: translateX(0) rotate(0); }
-        10%, 30%, 50%, 70%, 90% { transform: translateX(-5px) rotate(-.22deg); }
-        20%, 40%, 60%, 80% { transform: translateX(5px) rotate(.22deg); }
+        0%, 100% { transform: translateX(0); }
+        8%, 24%, 40%, 56%, 72%, 88% { transform: translateX(-7px); }
+        16%, 32%, 48%, 64%, 80%, 96% { transform: translateX(7px); }
     }
 
     @media (prefers-reduced-motion: reduce) {
         .answer-flash.correct,
         .answer-flash.wrong,
         .answer-confetti,
-        body.answer-shake {
+        #quiz.answer-shake {
             animation-duration: .01ms !important;
         }
     }
@@ -4946,14 +4945,14 @@ function playAnswerEffect(correct) {
             effects.appendChild(piece);
         }
     } else {
-        const page = document.body;
-        if (page) {
-            page.classList.remove("answer-shake");
+        const quizScreen = document.getElementById("quiz");
+        if (quizScreen) {
+            quizScreen.classList.remove("answer-shake");
             // Force le navigateur à relancer l'animation si nécessaire.
-            void page.offsetWidth;
-            page.classList.add("answer-shake");
-            page.addEventListener("animationend", () => {
-                page.classList.remove("answer-shake");
+            void quizScreen.offsetWidth;
+            quizScreen.classList.add("answer-shake");
+            quizScreen.addEventListener("animationend", () => {
+                quizScreen.classList.remove("answer-shake");
             }, { once: true });
         }
     }
