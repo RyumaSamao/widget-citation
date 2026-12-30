@@ -784,12 +784,12 @@
     }
 
     .answer-flash.correct {
-        background: radial-gradient(ellipse at center, rgba(53, 220, 125, .34), rgba(20, 170, 85, .12) 58%, transparent 100%);
+        background: radial-gradient(ellipse at center, rgba(53, 220, 125, .40), rgba(20, 170, 85, .19) 62%, rgba(20, 170, 85, .09) 100%);
         animation: correctAnswerFlash .65s ease-out forwards;
     }
 
     .answer-flash.wrong {
-        background: radial-gradient(ellipse at center, rgba(255, 55, 70, .32), rgba(190, 20, 35, .13) 58%, transparent 100%);
+        background: radial-gradient(ellipse at center, rgba(255, 55, 70, .39), rgba(190, 20, 35, .19) 62%, rgba(190, 20, 35, .09) 100%);
         animation: wrongAnswerFlash .65s ease-out forwards;
     }
 
@@ -812,7 +812,7 @@
         height: 14px;
         border-radius: 2px;
         opacity: 0;
-        animation: answerConfettiFall 1.45s ease-in forwards;
+        animation: answerConfettiFall 2.9s ease-in forwards;
     }
 
     @keyframes answerConfettiFall {
@@ -827,21 +827,22 @@
         }
     }
 
-    #quiz.answer-shake {
+    body.answer-shake {
+        transform-origin: center center;
         animation: answerShake 1s ease-in-out;
     }
 
     @keyframes answerShake {
-        0%, 100% { transform: translateX(0); }
-        8%, 24%, 40%, 56%, 72%, 88% { transform: translateX(-7px); }
-        16%, 32%, 48%, 64%, 80%, 96% { transform: translateX(7px); }
+        0%, 100% { transform: translateX(0) rotate(0); }
+        10%, 30%, 50%, 70%, 90% { transform: translateX(-5px) rotate(-.22deg); }
+        20%, 40%, 60%, 80% { transform: translateX(5px) rotate(.22deg); }
     }
 
     @media (prefers-reduced-motion: reduce) {
         .answer-flash.correct,
         .answer-flash.wrong,
         .answer-confetti,
-        #quiz.answer-shake {
+        body.answer-shake {
             animation-duration: .01ms !important;
         }
     }
@@ -4934,32 +4935,32 @@ function playAnswerEffect(correct) {
     if (correct) {
         const confettiColors = ["#35d982", "#b8ffcf", "#f6d365", "#ffffff", "#65d6ff", "#ff8fc7"];
 
-        for (let i = 0; i < 34; i++) {
+        for (let i = 0; i < 48; i++) {
             const piece = document.createElement("span");
             piece.className = "answer-confetti";
             piece.style.left = `${Math.random() * 100}%`;
             piece.style.backgroundColor = confettiColors[Math.floor(Math.random() * confettiColors.length)];
-            piece.style.animationDelay = `${Math.random() * 0.28}s`;
+            piece.style.animationDelay = `${Math.random() * 0.45}s`;
             piece.style.setProperty("--confetti-drift", `${Math.round(Math.random() * 220 - 110)}px`);
             piece.style.setProperty("--confetti-rotation", `${Math.round(Math.random() * 900 - 450)}deg`);
             effects.appendChild(piece);
         }
     } else {
-        const quizScreen = document.getElementById("quiz");
-        if (quizScreen) {
-            quizScreen.classList.remove("answer-shake");
+        const page = document.body;
+        if (page) {
+            page.classList.remove("answer-shake");
             // Force le navigateur à relancer l'animation si nécessaire.
-            void quizScreen.offsetWidth;
-            quizScreen.classList.add("answer-shake");
-            quizScreen.addEventListener("animationend", () => {
-                quizScreen.classList.remove("answer-shake");
+            void page.offsetWidth;
+            page.classList.add("answer-shake");
+            page.addEventListener("animationend", () => {
+                page.classList.remove("answer-shake");
             }, { once: true });
         }
     }
 
     window.setTimeout(() => {
         effects.innerHTML = "";
-    }, correct ? 1900 : 800);
+    }, correct ? 3600 : 800);
 }
 
 
