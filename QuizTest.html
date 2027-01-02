@@ -1359,19 +1359,29 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 16px;
+        gap: 22px;
         padding: 24px;
         text-align: center;
         background: radial-gradient(circle at 50% 20%, #351015 0%, #120709 42%, #050505 100%);
     }
     .quiz-loading.visible { display: flex; }
-    .quiz-loading-title {
+    .quiz-loading-image {
+        display: block;
+        width: min(300px, 66vw);
+        max-height: 38vh;
+        object-fit: contain;
+        filter: drop-shadow(0 12px 30px rgba(0,0,0,.55));
+    }
+    .quiz-loading-image[hidden] { display: none; }
+    .quiz-loading-percent {
         color: #fff;
-        font-size: clamp(24px, 5vw, 36px);
+        font-size: clamp(38px, 8vw, 64px);
+        line-height: 1;
         font-weight: 900;
         letter-spacing: 1px;
+        font-variant-numeric: tabular-nums;
+        text-shadow: 0 3px 18px rgba(0,0,0,.65);
     }
-    .quiz-loading-text { color: #d7cfd0; font-size: 14px; }
     .quiz-loading-track {
         width: min(320px, 78vw);
         height: 9px;
@@ -1563,10 +1573,10 @@
 <body class="level-home">
 <div id="themeFade" class="theme-fade"></div>
 <div id="answerEffects" class="answer-effects" aria-hidden="true"></div>
-<div id="quizLoading" class="quiz-loading" role="status" aria-live="polite">
-    <div class="quiz-loading-title">Préparation du voyage...</div>
-    <div id="quizLoadingText" class="quiz-loading-text">Chargement des questions et des images (0%)</div>
-    <div class="quiz-loading-track"><div id="quizLoadingFill" class="quiz-loading-fill"></div></div>
+<div id="quizLoading" class="quiz-loading" role="status" aria-live="polite" aria-label="Chargement du quiz">
+    <img id="quizLoadingImage" class="quiz-loading-image" src="Quiz/logo/chargement.png" alt="" hidden>
+    <div id="quizLoadingPercent" class="quiz-loading-percent">0%</div>
+    <div class="quiz-loading-track" aria-hidden="true"><div id="quizLoadingFill" class="quiz-loading-fill"></div></div>
 </div>
 
 
@@ -3630,16 +3640,19 @@ renderMusicPlaylist();
 
 async function preloadQuizAssets() {
     const loading = document.getElementById("quizLoading");
-    const loadingText = document.getElementById("quizLoadingText");
+    const loadingPercent = document.getElementById("quizLoadingPercent");
     const loadingFill = document.getElementById("quizLoadingFill");
+    const loadingImage = document.getElementById("quizLoadingImage");
 
+    // Ces chemins sont volontairement identiques à ceux des fonds CSS ci-dessus.
     const imagePaths = [
         ...questions.map(question => question.image).filter(Boolean),
-        "Quiz/fonds/east-blue.jpg",
+        "Quiz/fonds/eastblue.jpg",
         "Quiz/fonds/grand-line.jpg",
-        "Quiz/fonds/nouveau-monde.jpg",
-        "Quiz/fonds/laugh-tale.jpg",
-        "Quiz/logo/merryill.png"
+        "Quiz/fonds/nouveaumonde.jpeg",
+        "Quiz/fonds/laughtale.jpg",
+        "Quiz/logo/merryill.png",
+        "Quiz/logo/chargement.png"
     ];
     const uniquePaths = [...new Set(imagePaths)];
     let completed = 0;
@@ -3647,10 +3660,20 @@ async function preloadQuizAssets() {
     loading.classList.add("visible");
     document.body.style.overflow = "hidden";
 
+    if (loadingImage) {
+        loadingImage.hidden = true;
+        loadingImage.onload = () => { loadingImage.hidden = false; };
+        loadingImage.onerror = () => { loadingImage.hidden = true; };
+        // L'image peut avoir fini de charger avant que le joueur lance le quiz.
+        if (loadingImage.complete) {
+            loadingImage.hidden = loadingImage.naturalWidth === 0;
+        }
+    }
+
     const updateProgress = () => {
         const percent = Math.round((completed / uniquePaths.length) * 100);
-        loadingText.textContent = `Chargement des questions et des images (${percent}%)`;
-        loadingFill.style.width = `${percent}%`;
+        if (loadingPercent) loadingPercent.textContent = `${percent}%`;
+        if (loadingFill) loadingFill.style.width = `${percent}%`;
     };
 
     updateProgress();
@@ -3658,25 +3681,48 @@ async function preloadQuizAssets() {
     await Promise.all(uniquePaths.map(path => new Promise(resolve => {
         const image = new Image();
         let finished = false;
+        let timeoutId;
 
-        const finish = () => {
+        const finish = (success) => {
             if (finished) return;
             finished = true;
+            clearTimeout(timeoutId);
+            if (!success) console.warn("Image non chargée avant la fin du délai :", path);
             completed++;
             updateProgress();
             resolve();
         };
 
-        image.onload = finish;
-        image.onerror = finish; // Une image absente ne bloque pas le démarrage.
+        image.decoding = "async";
+        image.onload = async () => {
+            // onload confirme le téléchargement ; decode() attend aussi que
+            // le navigateur ait préparé les pixels pour l'affichage.
+            try {
+                if (typeof image.decode === "function") await image.decode();
+                finish(image.naturalWidth > 0);
+            } catch (error) {
+                finish(image.naturalWidth > 0);
+            }
+        };
+        image.onerror = () => finish(false);
+
+        // Une ressource absente ou bloquée ne doit pas figer le quiz.
+        // Les autres images continuent d'être attendues normalement.
+        timeoutId = setTimeout(() => finish(false), 20000);
         image.src = path;
 
-        // Évite qu'une ressource lente ou inaccessible bloque le quiz indéfiniment.
-        setTimeout(finish, 10000);
+        // Gère aussi les images déjà présentes dans le cache du navigateur.
+        if (image.complete && image.naturalWidth > 0) {
+            if (typeof image.decode === "function") {
+                image.decode().then(() => finish(true)).catch(() => finish(true));
+            } else {
+                finish(true);
+            }
+        }
     })));
 
-    // Laisse le temps à l'écran de chargement d'afficher la fin de la barre.
-    await new Promise(resolve => setTimeout(resolve, 350));
+    // Laisse la barre atteindre visuellement 100 % avant de retirer l'écran.
+    await new Promise(resolve => setTimeout(resolve, 300));
     loading.classList.remove("visible");
     document.body.style.overflow = "";
 }
